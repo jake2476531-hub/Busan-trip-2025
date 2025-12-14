@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2025 釜山夏旅</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #f4f4f5; -webkit-tap-highlight-color: transparent; }
+        /* 隱藏滾動條但保留功能 */
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* 玻璃擬態 */
+        .glass { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        
+        /* 卡片動畫 */
+        .fade-enter-active, .fade-leave-active { transition: opacity 0.3s ease; }
+        .fade-enter-from, .fade-leave-to { opacity: 0; }
+    </style>
+</head>
+<body class="text-gray-700 pb-20">
+
+<div id="app" class="max-w-md mx-auto min-h-screen bg-gray-50 relative shadow-2xl overflow-hidden">
+
+    <header class="fixed top-0 w-full max-w-md z-50 glass border-b border-gray-200 px-4 py-3 flex justify-between items-center">
+        <div>
+            <h1 class="text-lg font-bold text-gray-800">BUSAN 2025</h1>
+            <p class="text-xs text-gray-500">8/21 - 8/25 • 5 Days</p>
+        </div>
+        <div class="flex items-center space-x-2">
+            <div class="flex flex-col items-end">
+                <span class="text-xs font-medium text-blue-500"><i class="fas fa-sun mr-1"></i>30°C</span>
+                <span class="text-[10px] text-gray-400">海雲台</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-20 px-4 pb-24">
+        
+        <div v-if="currentTab === 'itinerary'">
+            <div class="flex space-x-3 overflow-x-auto hide-scrollbar mb-6 py-2">
+                <button v-for="(day, index) in itinerary" :key="index" 
+                    @click="activeDay = index"
+                    :class="['flex-shrink-0 px-4 py-2 rounded-full text-sm transition-all shadow-sm whitespace-nowrap', 
+                    activeDay === index ? 'bg-gray-800 text-white font-medium' : 'bg-white text-gray-500 border border-gray-100']">
+                    {{ day.date }} ({{ day.weekday }})
+                </button>
+            </div>
+
+            <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded-r-lg mb-6 text-sm text-blue-800 shadow-sm">
+                <p class="font-bold mb-1"><i class="fas fa-robot mr-2"></i>當日重點攻略</p>
+                <p>{{ itinerary[activeDay].summary }}</p>
+            </div>
+
+            <div class="space-y-4">
+                <div v-for="(item, idx) in itinerary[activeDay].items" :key="idx" 
+                     class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 relative overflow-hidden group">
+                    
+                    <div :class="['absolute left-0 top-0 bottom-0 w-1.5', getCategoryColor(item.type)]"></div>
+
+                    <div class="flex justify-between items-start pl-3">
+                        <div class="flex-1">
+                            <div class="flex items-center space-x-2 mb-1">
+                                <span class="text-xs font-bold text-gray-400 bg-gray-100 px-2 py-0.5 rounded">{{ item.time }}</span>
+                                <span v-if="item.tag" class="text-[10px] px-1.5 py-0.5 rounded text-white bg-red-400 font-bold">
+                                    {{ item.tag }}
+                                </span>
+                            </div>
+                            <h3 class="font-bold text-gray-800 text-lg leading-tight mb-1">{{ item.title }}</h3>
+                            <p v-if="item.desc" class="text-sm text-gray-500 mb-2 leading-relaxed" v-html="highlightKeywords(item.desc)"></p>
+                            
+                            <div v-if="item.note" class="mt-2 bg-yellow-50 p-2 rounded text-xs text-yellow-700">
+                                <i class="fas fa-info-circle mr-1"></i> {{ item.note }}
+                            </div>
+                        </div>
+
+                        <a :href="'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(item.location || item.title)" 
+                           target="_blank"
+                           class="ml-3 flex flex-col items-center justify-center bg-gray-50 w-12 h-12 rounded-full shadow-sm active:scale-95 transition-transform border border-gray-200 text-blue-500">
+                            <i class="fas fa-location-arrow text-lg"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div v-if="currentTab === 'tools'" class="space-y-6 animate-fade-in">
+            <section class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+                <h3 class="font-bold text-gray-800 mb-4 flex items-center"><i class="fas fa-bed text-indigo-500 mr-2"></i>住宿資訊</h3>
+                <div v-for="hotel in hotels" :key="hotel.name" class="mb-4 pb-4 border-b last:border-0 border-gray-100">
+                    <p class="font-bold text-sm">{{ hotel.name }}</p>
+                    <p class="text-xs text-gray-500 mt-1">{{ hotel.dates }}</p>
+                    <a :href="'https://www.google.com/maps/search/?api=1&query=' + hotel.name" class="text-xs text-blue-500 mt-2 inline-block">導航至飯店 &rarr;</a>
+                </div>
+            </section>
+
+            <section class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+                <h3 class="font-bold text-gray-800 mb-4 flex items-center"><i class="fas fa-plane text-blue-500 mr-2"></i>航班資訊</h3>
+                <div class="flex justify-between items-center mb-2">
+                    <div class="text-center">
+                        <div class="text-2xl font-bold">TPE</div>
+                        <div class="text-xs text-gray-400">02:50</div>
+                    </div>
+                    <div class="flex-1 px-4 text-center">
+                        <i class="fas fa-plane text-gray-300"></i>
+                        <div class="h-px bg-gray-300 w-full my-1"></div>
+                        <div class="text-[10px] text-gray-400">8/21 去程</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold">PUS</div>
+                        <div class="text-xs text-gray-400">06:10</div>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center mt-4 pt-4 border-t border-dashed">
+                    <div class="text-center">
+                        <div class="text-2xl font-bold">PUS</div>
+                        <div class="text-xs text-gray-400">21:05</div>
+                    </div>
+                    <div class="flex-1 px-4 text-center">
+                        <i class="fas fa-plane fa-rotate-180 text-gray-300"></i>
+                        <div class="h-px bg-gray-300 w-full my-1"></div>
+                        <div class="text-[10px] text-gray-400">8/25 回程</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold">TPE</div>
+                        <div class="text-xs text-gray-400">22:25</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+                <h3 class="font-bold text-gray-800 mb-4 flex items-center"><i class="fas fa-wallet text-green-500 mr-2"></i>重要清單</h3>
+                <ul class="text-sm space-y-2">
+                    <li class="flex items-center"><input type="checkbox" class="mr-2" checked> <span class="line-through text-gray-400">機票 OK</span></li>
+                    <li class="flex items-center"><input type="checkbox" class="mr-2" checked> <span class="line-through text-gray-400">住宿 OK</span></li>
+                    <li class="flex items-center"><input type="checkbox" class="mr-2"> <span>兌換 Wow-pass (市區)</span></li>
+                    <li class="flex items-center"><input type="checkbox" class="mr-2"> <span>領取 Busan Pass (實體)</span></li>
+                    <li class="flex items-center"><input type="checkbox" class="mr-2"> <span>電子入境卡 (出發前3天)</span></li>
+                </ul>
+            </section>
+        </div>
+
+    </main>
+
+    <nav class="fixed bottom-0 w-full max-w-md bg-white border-t border-gray-200 flex justify-around py-3 pb-6 z-50 text-xs font-medium">
+        <button @click="currentTab = 'itinerary'" :class="['flex flex-col items-center space-y-1', currentTab === 'itinerary' ? 'text-gray-800' : 'text-gray-400']">
+            <i class="fas fa-map-marked-alt text-xl"></i>
+            <span>行程</span>
+        </button>
+        <button @click="currentTab = 'tools'" :class="['flex flex-col items-center space-y-1', currentTab === 'tools' ? 'text-gray-800' : 'text-gray-400']">
+            <i class="fas fa-suitcase text-xl"></i>
+            <span>工具</span>
+        </button>
+    </nav>
+
+</div>
+
+<script>
+    const { createApp, ref } = Vue;
+
+    createApp({
+        setup() {
+            const currentTab = ref('itinerary');
+            const activeDay = ref(0);
+
+            // 根據 PDF 內容解析的資料
+            const itinerary = ref([
+                {
+                    date: '08/21', weekday: '四',
+                    summary: '抵達釜山！利用 Busan Pass 暢遊海雲台海岸線。記得先去飯店寄放行李。',
+                    items: [
+                        { time: '06:10', title: '抵達釜山金海機場', type: 'transport', desc: '出境大廳3號出口，搭乘輕軌至沙上站轉地鐵2號線至海雲台。', location: 'Gimhae International Airport' },
+                        { time: '09:00', title: 'MS Hotel 寄放行李', type: 'stay', desc: '位於海雲台海灘正前方。', location: 'MS Hotel Haeundae' },
+                        { time: '10:00', title: '早午餐：豬肉湯飯', type: 'food', tag: '必吃', desc: '味贊王鹽烤肉(下午休息) 或 密陽血腸豬肉湯飯(24hr)。', location: '密陽血腸豬肉湯飯 海雲台店' },
+                        { time: '12:00', title: 'Busan Pass 啟動', type: 'activity', tag: 'Pass', desc: '前往尾浦站兌換/使用。包含海岸列車。', location: 'Mipo Station' },
+                        { time: '13:00', title: '海雲台藍線公園', type: 'activity', desc: '尾浦膠囊列車 → 青沙浦(灌籃高手平交道) → 松亭站。', location: 'Blue Line Park Mipo Station' },
+                        { time: '15:30', title: 'Skyline Luge 斜坡滑車', type: 'activity', tag: 'Pass', desc: 'Busan Pass 可免費玩兩次。', location: 'Skyline Luge Busan' },
+                        { time: '17:30', title: 'Busan X the Sky', type: 'activity', tag: 'Pass', desc: '全球最高星巴克，俯瞰廣安大橋。', location: 'BUSAN X the SKY' },
+                        { time: '20:30', title: 'Yachtholic 遊艇夜景', type: 'activity', tag: 'Pass', desc: '需加價5000韓幣(18:00後)。享受海雲台夜景。', location: 'Yachtholic' },
+                        { time: '22:00', title: '宵夜：Puradak 炸雞', type: 'food', tag: '超推', desc: '黑色高級感炸雞，推薦口味 Black Aglio。', location: 'Puradak Chicken Haeundae' }
+                    ]
+                },
+                {
+                    date: '08/22', weekday: '五',
+                    summary: '享受貴婦行程 Spa Land，下午前往廣安里看海景與大橋。',
+                    items: [
+                        { time: '09:00', title: '早餐 & 市場', type: 'food', desc: 'Standard Bread 或 海雲台傳統市場。', location: 'Haeundae Traditional Market' },
+                        { time: '11:00', title: 'Spa Land 汗蒸幕', type: 'activity', tag: 'Pass', desc: '新世界百貨1F，Busan Pass 免費4小時。五星級汗蒸幕體驗。', location: 'Spa Land Centum City' },
+                        { time: '14:00', title: '新世界百貨 & 午餐', type: 'shop', desc: '逛 Stand Oil，午餐推薦 Gonag-On。', location: 'Shinsegae Centum City' },
+                        { time: '16:00', title: '廣安里海灘 Check-in', type: 'stay', desc: '入住 H Avenue Hotel (廣安里分店)。', location: 'H Avenue Hotel Gwangalli' },
+                        { time: '18:00', title: '廣安里咖啡街', type: 'food', desc: 'Seagull Sand 伴手禮、All Sunday 貝果。晚餐：水邊最高豬肉湯飯(需排隊)。', location: 'Gwangalli Beach' }
+                    ]
+                },
+                {
+                    date: '08/23', weekday: '六',
+                    summary: '影島白淺灘文化村探店，晚上轉移陣地至熱鬧的西面商圈。',
+                    items: [
+                        { time: '10:00', title: '早餐: Working Holiday', type: 'food', desc: '早午餐名店。', location: 'Working Holiday Busan' },
+                        { time: '11:10', title: '白淺灘文化村', type: 'activity', desc: '海岸隧道拍照、探訪各種海景咖啡廳(Having Moment, Aether等)。', location: 'Huinnyeoul Culture Village' },
+                        { time: '15:00', title: '西面 Check-in', type: 'stay', desc: '入住 Browndot Business Seomyeon。', location: 'Browndot Business Seomyeon' },
+                        { time: '16:00', title: '西面換錢 & 逛街', type: 'shop', desc: '西面老奶奶換錢所。', location: 'Seomyeon Money Exchange' },
+                        { time: '18:00', title: '晚餐：83牛肉', type: 'food', tag: '預約', desc: '需提早40分鐘預約。', location: '83 Beef Seomyeon' }
+                    ]
+                },
+                {
+                    date: '08/24', weekday: '日',
+                    summary: '南浦洞與文化村的一天。甘川洞小王子、松島纜車與BIFF廣場小吃。',
+                    items: [
+                        { time: '09:00', title: '甘川洞文化村', type: 'activity', tag: 'Pass', desc: '韓服體驗(Pass免費1hr)、手翻書製作。必拍小王子。', location: 'Gamcheon Culture Village' },
+                        { time: '12:00', title: '午餐: Coffee It House', type: 'food', desc: '粉紅屋咖啡廳。', location: 'Coffee It House' },
+                        { time: '14:00', title: '松島海上纜車', type: 'activity', tag: 'Pass', desc: 'Pass可用，需換實體票。走龍宮空中步道。', location: 'Songdo Marine Cable Car' },
+                        { time: '17:00', title: 'BIFF 廣場 & 釜山塔', type: 'activity', desc: '必吃：元祖糖餅、昇基堅果糖餅。釜山塔(Pass可用)。', location: 'BIFF Square' },
+                        { time: '19:30', title: '晚餐：元祖首爾人蔘雞', type: 'food', desc: '南浦洞老字號美食。', location: 'Seoul Samgyetang Nampo' }
+                    ]
+                },
+                {
+                    date: '08/25', weekday: '一',
+                    summary: '最後衝刺！西面商圈逛街補貨，帶著戰利品前往機場。',
+                    items: [
+                        { time: '10:00', title: '早餐: HASH TABLE', type: 'food', desc: '人氣早午餐。', location: 'Hash Table Seomyeon' },
+                        { time: '12:00', title: '西面/田浦咖啡街', type: 'shop', desc: '逛小店、最後採買。', location: 'Jeonpo Cafe Street' },
+                        { time: '14:00', title: '午餐: 李在模比薩', type: 'food', tag: '必吃', desc: '釜山最好吃的披薩 (西面店)。', location: 'Lee Jaemo Pizza Seomyeon' },
+                        { time: '17:00', title: '前往金海機場', type: 'transport', desc: '地鐵約50分鐘。', location: 'Gimhae International Airport' },
+                        { time: '21:05', title: '飛往台北', type: 'transport', desc: '滿載而歸！', location: 'Gimhae International Airport' }
+                    ]
+                }
+            ]);
+
+            const hotels = ref([
+                { name: 'MS Hotel Haeundae', dates: '8/21 - 8/22' },
+                { name: 'H Avenue Hotel Gwangalli', dates: '8/22 - 8/23' },
+                { name: 'Browndot Business Seomyeon', dates: '8/23 - 8/25' }
+            ]);
+
+            const getCategoryColor = (type) => {
+                const colors = {
+                    'food': 'bg-orange-400',
+                    'activity': 'bg-blue-400',
+                    'shop': 'bg-pink-400',
+                    'stay': 'bg-indigo-400',
+                    'transport': 'bg-gray-400'
+                };
+                return colors[type] || 'bg-gray-400';
+            };
+
+            const highlightKeywords = (text) => {
+                const keywords = ['必吃', '必買', 'Pass', '免費', '預約'];
+                let newText = text;
+                keywords.forEach(kw => {
+                    newText = newText.replace(new RegExp(kw, 'g'), `<span class="text-red-500 font-bold">${kw}</span>`);
+                });
+                return newText;
+            };
+
+            return { currentTab, activeDay, itinerary, hotels, getCategoryColor, highlightKeywords };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>
